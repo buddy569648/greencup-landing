@@ -309,6 +309,22 @@
   const isReady = () => form.elements.name.value.trim() !== "" && form.elements.email.value !== "" && form.elements.email.validity.valid
     && /^0\d{8,10}$/.test(form.elements.phone.value.replace(/[\s-]/g, "")) && form.elements.address.value.trim() !== "" && form.elements.consent.checked;
   const updateButton = () => { button.disabled = sending || !isReady(); };
+  // 전화번호는 숫자만 받아 000-0000-0000 모양으로 하이픈을 자동으로 넣습니다.
+  form.elements.phone.addEventListener("input", (e) => {
+    const input = e.target;
+    const raw = input.value.trim().replace(/^\+82[\s-]*0?/, "0");
+    const digits = raw.replace(/\D/g, "").slice(0, 11);
+    const formatted = [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
+    // 중간을 고칠 때 커서가 끝으로 튀지 않도록, 커서 앞의 숫자 개수를 기준으로 위치를 되돌립니다.
+    let before = input.value.slice(0, input.selectionStart).replace(/\D/g, "").length;
+    const atEnd = input.selectionStart === input.value.length;
+    input.value = formatted;
+    let pos = 0;
+    while (pos < formatted.length && before > 0) { if (/\d/.test(formatted[pos])) before--; pos++; }
+    if (e.inputType === "deleteContentForward" && formatted[pos] === "-") pos++;
+    if (atEnd) pos = formatted.length;
+    input.setSelectionRange(pos, pos);
+  });
   form.addEventListener("input", updateButton);
   form.addEventListener("change", updateButton);
   window.addEventListener("pageshow", updateButton);
